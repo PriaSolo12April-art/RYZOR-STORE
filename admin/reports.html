@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laporan & Pelanggan — RYZOR STORE Control Center</title>
+  <link rel="icon" type="image/png" href="../assets/favicon.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/admin.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="admin-shell">
+    <aside class="admin-sidebar">
+      <a class="brand" href="../index.html"><span class="brand-mark"><img src="../assets/logo-ryzor.webp" alt="RYZOR STORE"></span><span>RYZOR<br><b>CONTROL</b></span></a>
+      <nav class="admin-nav">
+        <a href="dashboard.html">Overview Dashboard</a>
+        <a href="products.html">Manajemen Produk</a>
+        <a href="products.html#pricing">Harga Top-Up</a>
+        <a href="orders.html">Manajemen Pesanan</a>
+        <a href="transactions.html">Transaksi</a>
+        <a class="active" href="reports.html">Laporan Penjualan</a>
+        <a href="#customers">Pelanggan</a>
+        <a href="promotions.html">Promo & Diskon</a>
+        <a href="dashboard.html#settings">Pengaturan</a>
+      </nav>
+      <div class="admin-sidebar-foot"><a class="btn btn-outline" href="../index.html">Lihat Storefront</a></div>
+    </aside>
+    <main class="admin-main">
+      <div class="admin-topbar">
+        <div><h1>Laporan Penjualan & Pelanggan</h1><p>Filter periode, grafik omzet, ekspor Excel (CSV) dan PDF.</p></div>
+        <div class="admin-actions">
+          <select id="periodFilter" class="btn-sm">
+            <option value="weekly">Mingguan</option>
+            <option value="monthly">Bulanan</option>
+            <option value="yearly">Tahunan</option>
+          </select>
+          <button class="btn-sm success" id="btnExcel">Ekspor Excel (.CSV)</button>
+          <button class="btn-sm" id="btnPdf">Ekspor PDF</button>
+        </div>
+      </div>
+
+      <section class="kpi-grid" id="reportSummary"></section>
+
+      <div class="admin-grid-2">
+        <section class="panel-card">
+          <div class="panel-head"><h2>Grafik Omzet Penjualan</h2></div>
+          <canvas id="reportChart" height="140"></canvas>
+        </section>
+        <section class="panel-card">
+          <div class="panel-head"><h2>Produk Terlaris</h2></div>
+          <table class="data-table"><thead><tr><th>Produk</th><th>Total Omzet</th></tr></thead><tbody id="productReport"></tbody></table>
+        </section>
+      </div>
+
+      <section class="panel-card" id="customers">
+        <div class="panel-head"><h2>Data Pelanggan</h2></div>
+        <table class="data-table"><thead><tr><th>Kontak / ID</th><th>Jumlah Order</th><th>Total Belanja</th><th>Transaksi Terakhir</th></tr></thead><tbody id="customerTable"></tbody></table>
+      </section>
+    </main>
+  </div>
+  <script src="../js/products.js"></script>
+  <script src="../js/orders.js"></script>
+  <script src="../js/reports.js"></script>
+  <script>
+    let reportChart = null;
+    const renderReports = () => {
+      const s = window.RyzorReports.summarize(document.getElementById("periodFilter").value);
+      document.getElementById("reportSummary").innerHTML = `
+        <div class="kpi-card"><small>Total Omzet</small><b>${window.RyzorProducts.money(s.totalRevenue)}</b><span>Bruto</span></div>
+        <div class="kpi-card"><small>Estimasi Profit</small><b>${window.RyzorProducts.money(s.totalProfit)}</b><span>Bersih</span></div>
+        <div class="kpi-card"><small>Total Pesanan</small><b>${s.totalOrders}</b><span>Selesai: ${s.doneCount}</span></div>
+        <div class="kpi-card"><small>Pelanggan Unik</small><b>${s.customers.length}</b><span>Tercatat</span></div>
+      `;
+
+      const entries = Object.entries(s.byProduct).sort((a, b) => b[1] - a[1]);
+      document.getElementById("productReport").innerHTML = entries.length
+        ? entries.map(([name, total]) => `<tr><td><b>${name}</b></td><td>${window.RyzorProducts.money(total)}</td></tr>`).join("")
+        : `<tr><td colspan="2" style="color:#aeb0bd">Belum ada data penjualan.</td></tr>`;
+
+      document.getElementById("customerTable").innerHTML = s.customers.length
+        ? s.customers.map(c => `<tr><td><b>${c.contact}</b></td><td>${c.count}x</td><td>${window.RyzorProducts.money(c.spent)}</td><td>${c.lastDate}</td></tr>`).join("")
+        : `<tr><td colspan="4" style="color:#aeb0bd">Belum ada data pelanggan.</td></tr>`;
+
+      const ctx = document.getElementById("reportChart");
+      if (ctx && window.Chart) {
+        if (reportChart) reportChart.destroy();
+        reportChart = new Chart(ctx, {
+          type: "bar",
+          data: {
+            labels: s.chartLabels,
+            datasets: [{
+              label: "Omzet (Rp)",
+              data: s.chartValues,
+              backgroundColor: "rgba(139, 92, 246, 0.55)",
+              borderColor: "#22d3ee",
+              borderWidth: 1,
+              borderRadius: 8
+            }]
+          },
+          options: {
+            plugins: { legend: { labels: { color: "#cfd2df" } } },
+            scales: {
+              x: { ticks: { color: "#aeb0bd" }, grid: { color: "rgba(139,92,246,0.1)" } },
+              y: { ticks: { color: "#aeb0bd" }, grid: { color: "rgba(139,92,246,0.1)" } }
+            }
+          }
+        });
+      }
+    };
+
+    document.getElementById("periodFilter").addEventListener("change", renderReports);
+    document.getElementById("btnExcel").addEventListener("click", () => window.RyzorReports.exportExcelCSV());
+    document.getElementById("btnPdf").addEventListener("click", () => window.RyzorReports.exportPDF());
+    renderReports();
+  </script>
+</body>
+</html>

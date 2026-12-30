@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Produk & Harga — RYZOR STORE Control Center</title>
+  <link rel="icon" type="image/png" href="../assets/favicon.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/admin.css" />
+</head>
+<body>
+  <div class="admin-shell">
+    <aside class="admin-sidebar">
+      <a class="brand" href="../index.html"><span class="brand-mark"><img src="../assets/logo-ryzor.webp" alt="RYZOR STORE"></span><span>RYZOR<br><b>CONTROL</b></span></a>
+      <nav class="admin-nav">
+        <a href="dashboard.html">Overview Dashboard</a>
+        <a class="active" href="products.html">Manajemen Produk</a>
+        <a href="#pricing">Harga Top-Up</a>
+        <a href="orders.html">Manajemen Pesanan</a>
+        <a href="transactions.html">Transaksi</a>
+        <a href="reports.html">Laporan Penjualan</a>
+        <a href="reports.html#customers">Pelanggan</a>
+        <a href="promotions.html">Promo & Diskon</a>
+        <a href="dashboard.html#settings">Pengaturan</a>
+      </nav>
+      <div class="admin-sidebar-foot"><a class="btn btn-outline" href="../index.html">Lihat Storefront</a></div>
+    </aside>
+    <main class="admin-main">
+      <div class="admin-topbar"><div><h1>Manajemen Produk & Harga Top-Up</h1><p>Tambah game baru, unggah gambar, atur harga modal, harga jual, dan status aktif.</p></div></div>
+
+      <section class="panel-card">
+        <div class="panel-head"><h2>Tambah Game / Layanan Baru</h2></div>
+        <form id="addProductForm" class="admin-form">
+          <label>Nama Game / Layanan<input id="newName" required placeholder="Contoh: Roblox Gift Card"></label>
+          <label>Kategori<select id="newCategory"><option>Game</option><option>E-Wallet</option><option>Voucher</option></select></label>
+          <label>Harga Modal Awal (Rp)<input id="newCost" type="number" min="0" value="13000" required></label>
+          <label>Harga Jual Awal (Rp)<input id="newPrice" type="number" min="1000" value="15000" required></label>
+          <label>Deskripsi Singkat<input id="newDesc" placeholder="Contoh: Robux & Gift Card"></label>
+          <label>Upload Gambar Game<input id="newImage" type="file" accept="image/*"></label>
+          <div style="display:flex;align-items:end"><button class="btn btn-primary" type="submit">Simpan Produk</button></div>
+        </form>
+      </section>
+
+      <section class="panel-card" id="pricing">
+        <div class="panel-head"><h2>Tambah Nominal & Atur Keuntungan</h2></div>
+        <form id="addNominalForm" class="admin-form">
+          <label>Pilih Game<select id="nominalProduct"></select></label>
+          <label>Nama Paket / Nominal<input id="nominalLabel" required placeholder="Contoh: 86 Diamonds"></label>
+          <label>Harga Modal (Rp)<input id="nominalCost" type="number" min="0" required placeholder="18000"></label>
+          <label>Harga Jual (Rp)<input id="nominalPrice" type="number" min="1000" required placeholder="20000"></label>
+          <div style="display:flex;align-items:end"><button class="btn btn-primary" type="submit">Tambah Nominal</button></div>
+        </form>
+      </section>
+
+      <section class="panel-card">
+        <div class="panel-head"><h2>Daftar Produk Katalog</h2></div>
+        <table class="data-table"><thead><tr><th>Game</th><th>Kategori</th><th>Paket</th><th>Harga Mulai</th><th>Estimasi Profit</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="productsTable"></tbody></table>
+      </section>
+    </main>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script src="../js/supabase.js"></script>
+  <script src="../js/notifications.js"></script>
+  <script src="../js/products.js"></script>
+  <script>
+    const renderTable = () => {
+      const all = window.RyzorProducts.getAll(true);
+      document.getElementById("nominalProduct").innerHTML = all.map(p => `<option value="${p.id}">${p.name}</option>`).join("");
+      document.getElementById("productsTable").innerHTML = all.map(p => {
+        const sell = p.items[0]?.[1] || 0;
+        const cost = p.items[0]?.[2] ?? Math.round(sell * 0.92);
+        const profit = Math.max(0, sell - cost);
+        return `
+          <tr>
+            <td><b>${p.name}</b><br><small style="color:#aeb0bd">${p.description || ""}</small></td>
+            <td>${p.category}</td>
+            <td>${p.items.length} paket</td>
+            <td>${window.RyzorProducts.money(sell)}</td>
+            <td style="color:#6ee7b7">+${window.RyzorProducts.money(profit)}</td>
+            <td><span class="status-pill ${p.active ? "done" : "cancel"}">${p.active ? "Aktif" : "Nonaktif"}</span></td>
+            <td class="admin-actions">
+              <button class="btn-sm" data-toggle="${p.id}">${p.active ? "Nonaktifkan" : "Aktifkan"}</button>
+              ${p.id.startsWith("custom-") ? `<button class="btn-sm danger" data-del="${p.id}">Hapus</button>` : ""}
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      document.querySelectorAll("[data-toggle]").forEach(b => b.onclick = () => {
+        window.RyzorProducts.toggleActive(b.dataset.toggle);
+        window.RyzorNotify.toast("Status produk diperbarui.");
+        renderTable();
+      });
+      document.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
+        window.RyzorProducts.deleteCustom(b.dataset.del);
+        window.RyzorNotify.toast("Produk custom dihapus.");
+        renderTable();
+      });
+    };
+
+    document.getElementById("addProductForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const file = document.getElementById("newImage").files[0];
+      let imageUrl = "";
+      if (file) imageUrl = await window.RyzorDB.uploadImage(file);
+      window.RyzorProducts.addCustom({
+        name: document.getElementById("newName").value,
+        category: document.getElementById("newCategory").value,
+        description: document.getElementById("newDesc").value,
+        price: document.getElementById("newPrice").value,
+        costPrice: document.getElementById("newCost").value,
+        imageUrl
+      });
+      e.target.reset();
+      window.RyzorNotify.toast("Produk berhasil ditambahkan ke katalog.");
+      renderTable();
+    });
+
+    document.getElementById("addNominalForm").addEventListener("submit", e => {
+      e.preventDefault();
+      window.RyzorProducts.addNominal(
+        document.getElementById("nominalProduct").value,
+        document.getElementById("nominalLabel").value,
+        document.getElementById("nominalPrice").value,
+        document.getElementById("nominalCost").value
+      );
+      e.target.reset();
+      window.RyzorNotify.toast("Nominal baru ditambahkan.");
+      renderTable();
+    });
+
+    renderTable();
+  </script>
+</body>
+</html>

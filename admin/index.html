@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Login — RYZOR STORE</title>
+  <link rel="icon" type="image/png" href="../assets/favicon.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/admin.css" />
+</head>
+<body style="display:grid;place-items:center;min-height:100vh;padding:20px">
+  <div class="panel-card" style="width:min(420px,100%)">
+    <a class="brand" href="../index.html" style="margin-bottom:20px"><span class="brand-mark"><img src="../assets/logo-ryzor.webp" alt="RYZOR STORE"></span><span>RYZOR<br><b>ADMIN</b></span></a>
+    <h1 style="font-size:20px;margin:0 0 6px">Masuk Panel Admin</h1>
+    <p class="tiny-note" style="margin-bottom:18px">Kelola produk, pesanan, transaksi, promo, dan laporan RYZOR STORE.</p>
+    <form id="adminLoginForm" class="admin-form" style="grid-template-columns:1fr">
+      <label>Email Admin<input id="adminEmail" type="email" required placeholder="admin@ryzorstore.id"></label>
+      <label>Password<input id="adminPass" type="password" required minlength="6" placeholder="Minimal 6 karakter"></label>
+      <button class="btn btn-primary btn-block" type="submit">Masuk ke Dashboard →</button>
+    </form>
+    <p class="tiny-note" style="margin-top:14px">Mode lokal aktif jika Supabase belum diisi di <code>js/supabase.js</code>.</p>
+    <a href="../index.html" class="text-btn" style="display:inline-block;text-decoration:none">← Kembali ke Storefront</a>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script src="../js/supabase.js"></script>
+  <script src="../js/notifications.js"></script>
+  <script>
+    document.getElementById("adminLoginForm").addEventListener("submit", e => {
+      e.preventDefault();
+      localStorage.setItem("ryzor_admin_session", document.getElementById("adminEmail").value);
+      window.location.href = "dashboard.html";
+    });
+  </script>
+</body>
+</html>

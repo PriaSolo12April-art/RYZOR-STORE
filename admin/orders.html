@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manajemen Pesanan — RYZOR STORE Control Center</title>
+  <link rel="icon" type="image/png" href="../assets/favicon.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/admin.css" />
+</head>
+<body>
+  <div class="admin-shell">
+    <aside class="admin-sidebar">
+      <a class="brand" href="../index.html"><span class="brand-mark"><img src="../assets/logo-ryzor.webp" alt="RYZOR STORE"></span><span>RYZOR<br><b>CONTROL</b></span></a>
+      <nav class="admin-nav">
+        <a href="dashboard.html">Overview Dashboard</a>
+        <a href="products.html">Manajemen Produk</a>
+        <a href="products.html#pricing">Harga Top-Up</a>
+        <a class="active" href="orders.html">Manajemen Pesanan</a>
+        <a href="transactions.html">Transaksi</a>
+        <a href="reports.html">Laporan Penjualan</a>
+        <a href="reports.html#customers">Pelanggan</a>
+        <a href="promotions.html">Promo & Diskon</a>
+        <a href="dashboard.html#settings">Pengaturan</a>
+      </nav>
+      <div class="admin-sidebar-foot"><a class="btn btn-outline" href="../index.html">Lihat Storefront</a></div>
+    </aside>
+    <main class="admin-main">
+      <div class="admin-topbar">
+        <div><h1>Manajemen Pesanan</h1><p>Verifikasi pembayaran, perbarui status, dan pantau pesanan realtime.</p></div>
+        <div class="admin-actions">
+          <select id="statusFilter" class="btn-sm">
+            <option value="all">Semua Status</option>
+            <option value="Menunggu">Pending / Menunggu</option>
+            <option value="Selesai">Selesai</option>
+            <option value="Dibatalkan">Dibatalkan</option>
+          </select>
+        </div>
+      </div>
+      <section class="panel-card">
+        <table class="data-table"><thead><tr><th>ID</th><th>Produk & Nominal</th><th>Akun Game</th><th>WhatsApp</th><th>Metode</th><th>Total</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="ordersTable"></tbody></table>
+      </section>
+    </main>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script src="../js/supabase.js"></script>
+  <script src="../js/notifications.js"></script>
+  <script src="../js/products.js"></script>
+  <script src="../js/orders.js"></script>
+  <script>
+    const statusFilter = document.getElementById("statusFilter");
+    const renderOrders = () => {
+      const f = statusFilter.value;
+      const orders = window.RyzorOrders.getAll().filter(o => f === "all" || o.status.includes(f));
+      document.getElementById("ordersTable").innerHTML = orders.length ? orders.map(o => `
+        <tr>
+          <td><b>#${o.id}</b><br><small style="color:#aeb0bd">${o.date || "-"}</small></td>
+          <td><b>${o.product}</b><br><small style="color:#aeb0bd">${o.nominal}</small></td>
+          <td>${o.userId}${o.zoneId ? ` (${o.zoneId})` : ""}${o.nickname ? `<br><small style="color:#aeb0bd">${o.nickname}</small>` : ""}</td>
+          <td>${o.whatsapp || "-"}</td>
+          <td>${o.method}</td>
+          <td>${window.RyzorProducts.money(o.price)}</td>
+          <td><span class="status-pill ${o.status.includes("Selesai") ? "done" : o.status.includes("Batal") ? "cancel" : "pending"}">${o.status}</span></td>
+          <td class="admin-actions">
+            <button class="btn-sm success" data-done="${o.id}">Verifikasi & Selesai</button>
+            <button class="btn-sm danger" data-cancel="${o.id}">Batalkan</button>
+          </td>
+        </tr>
+      `).join("") : `<tr><td colspan="8" style="color:#aeb0bd">Belum ada pesanan pada filter ini.</td></tr>`;
+
+      document.querySelectorAll("[data-done]").forEach(b => b.onclick = () => {
+        window.RyzorOrders.updateStatus(b.dataset.done, "Selesai");
+        window.RyzorNotify.toast("Pesanan diverifikasi & selesai.");
+        renderOrders();
+      });
+      document.querySelectorAll("[data-cancel]").forEach(b => b.onclick = () => {
+        window.RyzorOrders.updateStatus(b.dataset.cancel, "Dibatalkan");
+        window.RyzorNotify.toast("Pesanan dibatalkan.");
+        renderOrders();
+      });
+    };
+
+    statusFilter.addEventListener("change", renderOrders);
+    renderOrders();
+    window.RyzorNotify.watchOrders(() => renderOrders());
+  </script>
+</body>
+</html>

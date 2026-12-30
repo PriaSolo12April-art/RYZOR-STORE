@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Promosi — RYZOR STORE Admin</title>
+  <link rel="icon" type="image/png" href="../assets/favicon.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/admin.css" />
+</head>
+<body>
+  <div class="admin-shell">
+    <aside class="admin-sidebar">
+      <a class="brand" href="../index.html"><span class="brand-mark"><img src="../assets/logo-ryzor.webp" alt="RYZOR STORE"></span><span>RYZOR<br><b>CONTROL</b></span></a>
+      <nav class="admin-nav">
+        <a href="dashboard.html">Overview Dashboard</a>
+        <a href="products.html">Manajemen Produk</a>
+        <a href="products.html#pricing">Harga Top-Up</a>
+        <a href="orders.html">Manajemen Pesanan</a>
+        <a href="transactions.html">Transaksi</a>
+        <a href="reports.html">Laporan Penjualan</a>
+        <a href="reports.html#customers">Pelanggan</a>
+        <a class="active" href="promotions.html">Promo & Diskon</a>
+        <a href="dashboard.html#settings">Pengaturan</a>
+      </nav>
+      <div class="admin-sidebar-foot"><a class="btn btn-outline" href="../index.html">Lihat Storefront</a></div>
+    </aside>
+    <main class="admin-main">
+      <div class="admin-topbar"><div><h1>Manajemen Promosi</h1><p>Atur kode promo dan penawaran spesial RYZOR STORE.</p></div></div>
+      <section class="panel-card">
+        <div class="panel-head"><h2>Tambah Promo</h2></div>
+        <form id="promoForm" class="admin-form">
+          <label>Kode Promo<input id="promoCode" required placeholder="RYZOR10"></label>
+          <label>Judul Promo<input id="promoTitle" required placeholder="Diskon Akhir Pekan"></label>
+          <label>Potongan<input id="promoDiscount" required placeholder="10% atau Rp5.000"></label>
+          <div style="display:flex;align-items:end"><button class="btn btn-primary" type="submit">Tambah Promo</button></div>
+        </form>
+      </section>
+      <section class="panel-card">
+        <table class="data-table"><thead><tr><th>Kode</th><th>Judul</th><th>Potongan</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="promoTable"></tbody></table>
+      </section>
+    </main>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script src="../js/notifications.js"></script>
+  <script src="../js/orders.js"></script>
+  <script src="../js/reports.js"></script>
+  <script>
+    const renderPromos = () => {
+      const promos = window.RyzorReports.getPromotions();
+      document.getElementById("promoTable").innerHTML = promos.map(p => `
+        <tr>
+          <td><b>${p.code}</b></td>
+          <td>${p.title}</td>
+          <td>${p.discount}</td>
+          <td><span class="status-pill done">${p.status}</span></td>
+          <td><button class="btn-sm danger" data-del="${p.id}">Hapus</button></td>
+        </tr>
+      `).join("");
+      document.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
+        window.RyzorReports.savePromotions(promos.filter(x => x.id !== b.dataset.del));
+        window.RyzorNotify.toast("Promo dihapus.");
+        renderPromos();
+      });
+    };
+    document.getElementById("promoForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const promos = window.RyzorReports.getPromotions();
+      promos.unshift({
+        id: "promo-" + Date.now(),
+        code: document.getElementById("promoCode").value.toUpperCase(),
+        title: document.getElementById("promoTitle").value,
+        discount: document.getElementById("promoDiscount").value,
+        status: "Aktif"
+      });
+      window.RyzorReports.savePromotions(promos);
+      e.target.reset();
+      window.RyzorNotify.toast("Promo ditambahkan.");
+      renderPromos();
+    });
+    renderPromos();
+  </script>
+</body>
+</html>

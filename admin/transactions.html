@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Transaksi — RYZOR STORE Admin</title>
+  <link rel="icon" type="image/png" href="../assets/favicon.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/admin.css" />
+</head>
+<body>
+  <div class="admin-shell">
+    <aside class="admin-sidebar">
+      <a class="brand" href="../index.html"><span class="brand-mark"><img src="../assets/logo-ryzor.webp" alt="RYZOR STORE"></span><span>RYZOR<br><b>CONTROL</b></span></a>
+      <nav class="admin-nav">
+        <a href="dashboard.html">Overview Dashboard</a>
+        <a href="products.html">Manajemen Produk</a>
+        <a href="products.html#pricing">Harga Top-Up</a>
+        <a href="orders.html">Manajemen Pesanan</a>
+        <a class="active" href="transactions.html">Transaksi</a>
+        <a href="reports.html">Laporan Penjualan</a>
+        <a href="reports.html#customers">Pelanggan</a>
+        <a href="promotions.html">Promo & Diskon</a>
+        <a href="dashboard.html#settings">Pengaturan</a>
+      </nav>
+      <div class="admin-sidebar-foot"><a class="btn btn-outline" href="../index.html">Lihat Storefront</a></div>
+    </aside>
+    <main class="admin-main">
+      <div class="admin-topbar"><div><h1>Riwayat Transaksi</h1><p>Log pembayaran masuk berdasarkan metode pembayaran.</p></div></div>
+      <section class="panel-card">
+        <table class="data-table"><thead><tr><th>ID Transaksi</th><th>Tanggal</th><th>Metode</th><th>Nominal</th><th>Status</th></tr></thead><tbody id="txTable"></tbody></table>
+      </section>
+    </main>
+  </div>
+  <script src="../js/supabase.js"></script>
+  <script src="../js/products.js"></script>
+  <script src="../js/orders.js"></script>
+  <script>
+    const orders = window.RyzorOrders.getAll();
+    document.getElementById("txTable").innerHTML = orders.length ? orders.map(o => `
+      <tr>
+        <td>TX-${o.id}</td>
+        <td>${o.date || "-"}</td>
+        <td>${o.method}</td>
+        <td>${window.RyzorProducts.money(o.price)}</td>
+        <td><span class="status-pill ${o.status.includes("Selesai") ? "done" : "pending"}">${o.status}</span></td>
+      </tr>
+    `).join("") : `<tr><td colspan="5" style="color:#aeb0bd">Belum ada transaksi tercatat.</td></tr>`;
+  </script>
+</body>
+</html>

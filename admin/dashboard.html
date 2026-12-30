@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Overview Dashboard — RYZOR STORE Control Center</title>
+  <link rel="icon" type="image/png" href="../assets/favicon.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/admin.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="admin-shell">
+    <aside class="admin-sidebar">
+      <a class="brand" href="../index.html"><span class="brand-mark"><img src="../assets/logo-ryzor.webp" alt="RYZOR STORE"></span><span>RYZOR<br><b>CONTROL</b></span></a>
+      <nav class="admin-nav">
+        <a class="active" href="dashboard.html">Overview Dashboard</a>
+        <a href="products.html">Manajemen Produk</a>
+        <a href="products.html#pricing">Harga Top-Up</a>
+        <a href="orders.html">Manajemen Pesanan <span class="nav-pill" id="pendingBadge">0</span></a>
+        <a href="transactions.html">Transaksi</a>
+        <a href="reports.html">Laporan Penjualan</a>
+        <a href="reports.html#customers">Pelanggan</a>
+        <a href="promotions.html">Promo & Diskon</a>
+        <a href="dashboard.html#settings">Pengaturan</a>
+      </nav>
+      <div class="admin-sidebar-foot">
+        <a class="btn btn-outline" href="../index.html">Lihat Storefront</a>
+        <a class="btn btn-glass" href="index.html">Keluar</a>
+      </div>
+    </aside>
+    <main class="admin-main">
+      <div class="admin-topbar">
+        <div><h1>RYZOR STORE — Admin Control Center</h1><p>Pusat kendali operasional, grafik penjualan, dan pengaturan sistem.</p></div>
+        <div class="admin-actions">
+          <span class="admin-badge" id="dbModeBadge">Mode Lokal (Demo)</span>
+          <span class="admin-badge live">Realtime Watcher Aktif</span>
+        </div>
+      </div>
+
+      <section class="kpi-grid" id="kpiGrid"></section>
+
+      <div class="admin-grid-2">
+        <section class="panel-card">
+          <div class="panel-head"><h2>Grafik Performa Penjualan</h2><a class="btn-sm" href="reports.html">Detail Laporan →</a></div>
+          <canvas id="salesChart" height="140"></canvas>
+        </section>
+        <section class="panel-card">
+          <div class="panel-head"><h2>Pesanan Terbaru</h2><a class="btn-sm" href="orders.html">Semua →</a></div>
+          <table class="data-table"><thead><tr><th>ID</th><th>Produk</th><th>Total</th><th>Status</th></tr></thead><tbody id="recentOrders"></tbody></table>
+        </section>
+      </div>
+
+      <section class="panel-card" id="settings">
+        <div class="panel-head"><h2>Pengaturan Toko & Koneksi Supabase</h2></div>
+        <form id="settingsForm" class="admin-form">
+          <label>Nama Toko<input id="cfgStoreName" placeholder="RYZOR STORE"></label>
+          <label>Nomor WhatsApp Admin (tanpa +)<input id="cfgWhatsapp" placeholder="6281234567890"></label>
+          <label>Supabase Project URL<input id="cfgSupaUrl" placeholder="https://xxxx.supabase.co"></label>
+          <label>Supabase Anon Key<input id="cfgSupaKey" type="password" placeholder="eyJhbGciOi..."></label>
+          <div style="display:flex;align-items:end;gap:10px">
+            <button class="btn btn-primary" type="submit">Simpan Pengaturan</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script src="../js/supabase.js"></script>
+  <script src="../js/notifications.js"></script>
+  <script src="../js/products.js"></script>
+  <script src="../js/orders.js"></script>
+  <script src="../js/reports.js"></script>
+  <script>
+    let chartInstance = null;
+    const renderDashboard = () => {
+      const s = window.RyzorReports.summarize();
+      const activeProducts = window.RyzorProducts.getAll(false).length;
+      document.getElementById("pendingBadge").textContent = s.pendingCount;
+      if (window.RyzorDB.isConfigured()) {
+        const badge = document.getElementById("dbModeBadge");
+        badge.textContent = "Supabase Terhubung";
+        badge.classList.add("live");
+      }
+
+      document.getElementById("kpiGrid").innerHTML = `
+        <div class="kpi-card"><small>Total Omzet</small><b>${window.RyzorProducts.money(s.totalRevenue)}</b><span>Estimasi profit: ${window.RyzorProducts.money(s.totalProfit)}</span></div>
+        <div class="kpi-card"><small>Total Pesanan</small><b>${s.totalOrders}</b><span>Selesai: ${s.doneCount} pesanan</span></div>
+        <div class="kpi-card"><small>Pesanan Pending</small><b>${s.pendingCount}</b><span>Menunggu verifikasi</span></div>
+        <div class="kpi-card"><small>Produk Aktif</small><b>${activeProducts}</b><span>Dari ${window.RyzorProducts.getAll(true).length} total game</span></div>
+      `;
+
+      const orders = window.RyzorOrders.getAll().slice(0, 5);
+      document.getElementById("recentOrders").innerHTML = orders.length
+        ? orders.map(o => `<tr><td><b>#${o.id}</b></td><td>${o.product}<br><small style="color:#aeb0bd">${o.nominal}</small></td><td>${window.RyzorProducts.money(o.price)}</td><td><span class="status-pill ${o.status.includes("Selesai") ? "done" : o.status.includes("Batal") ? "cancel" : "pending"}">${o.status}</span></td></tr>`).join("")
+        : `<tr><td colspan="4" style="color:#aeb0bd">Belum ada pesanan masuk.</td></tr>`;
+
+      const ctx = document.getElementById("salesChart");
+      if (ctx && window.Chart) {
+        if (chartInstance) chartInstance.destroy();
+        chartInstance = new Chart(ctx, {
+          type: "line",
+          data: {
+            labels: s.chartLabels,
+            datasets: [{
+              label: "Omzet (Rp)",
+              data: s.chartValues,
+              borderColor: "#a855f7",
+              backgroundColor: "rgba(168, 85, 247, 0.18)",
+              fill: true,
+              tension: 0.35
+            }]
+          },
+          options: {
+            plugins: { legend: { labels: { color: "#cfd2df" } } },
+            scales: {
+              x: { ticks: { color: "#aeb0bd" }, grid: { color: "rgba(139,92,246,0.1)" } },
+              y: { ticks: { color: "#aeb0bd" }, grid: { color: "rgba(139,92,246,0.1)" } }
+            }
+          }
+        });
+      }
+    };
+
+    document.getElementById("cfgStoreName").value = window.RYZOR_CONFIG.STORE_NAME;
+    document.getElementById("cfgWhatsapp").value = window.RYZOR_CONFIG.WHATSAPP_NUMBER;
+    document.getElementById("cfgSupaUrl").value = window.RYZOR_CONFIG.SUPABASE_URL;
+    document.getElementById("cfgSupaKey").value = window.RYZOR_CONFIG.SUPABASE_ANON_KEY;
+
+    document.getElementById("settingsForm").addEventListener("submit", e => {
+      e.preventDefault();
+      localStorage.setItem("ryzor_store_name", document.getElementById("cfgStoreName").value.trim() || "RYZOR STORE");
+      localStorage.setItem("rizky_whatsapp", document.getElementById("cfgWhatsapp").value.trim() || "6281234567890");
+      localStorage.setItem("ryzor_supabase_url", document.getElementById("cfgSupaUrl").value.trim());
+      localStorage.setItem("ryzor_supabase_key", document.getElementById("cfgSupaKey").value.trim());
+      window.RyzorNotify.toast("Pengaturan disimpan. Memuat ulang...");
+      setTimeout(() => location.reload(), 900);
+    });
+
+    renderDashboard();
+    window.RyzorNotify.watchOrders(() => renderDashboard());
+  </script>
+</body>
+</html>
